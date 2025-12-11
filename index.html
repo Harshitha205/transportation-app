@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sustainable Transport - Eco-Friendly Maps</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌱</text></svg>">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <h1><i class="fas fa-leaf"></i> Sustainable Transport</h1>
+                <div class="header-controls">
+                    <button id="settingsBtn" class="btn btn-eco-primary" title="Settings & Profile">
+                        <i class="fas fa-cog"></i>
+                    </button>
+                    <button id="locationBtn" class="btn btn-eco-primary" title="Get Current Location">
+                        <i class="fas fa-crosshairs"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Welcome Card -->
+        <div id="welcomeCard" class="welcome-card">
+            <div class="welcome-content">
+                <div class="welcome-greeting">
+                    <h3>🌍 Welcome back, <span id="userName">Eco Explorer</span>!</h3>
+                </div>
+                <div class="carbon-savings">
+                    <div class="savings-info">
+                        <span class="savings-label">Today's Carbon Saved:</span>
+                        <span class="savings-value" id="carbonSaved">2.5 kg CO₂</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill" style="width: 65%"></div>
+                    </div>
+                </div>
+                <div class="motivational-quote">
+                    <i class="fas fa-quote-left"></i>
+                    <span id="dailyQuote">"Every journey towards sustainability makes a difference!"</span>
+                </div>
+            </div>
+            <button id="closeWelcome" class="close-welcome-btn">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+
+        <!-- Search Panel -->
+        <div class="search-panel">
+            <div class="search-container">
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="searchInput" placeholder="Search for locations, addresses, or places...">
+                    <button id="clearSearch" class="clear-btn" title="Clear search">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div id="searchResults" class="search-results"></div>
+            </div>
+
+            <!-- Routing Panel -->
+            <div id="routingPanel" class="routing-panel hidden">
+                <h3><i class="fas fa-route"></i> Get Directions</h3>
+                <div class="routing-inputs">
+                    <div class="input-group">
+                        <i class="fas fa-circle start-icon"></i>
+                        <input type="text" id="routeFrom" placeholder="Starting location">
+                        <button id="useCurrentLocation" class="use-location-btn" title="Use current location">
+                            <i class="fas fa-location-arrow"></i>
+                        </button>
+                    </div>
+                    <div class="input-group">
+                        <i class="fas fa-map-marker-alt end-icon"></i>
+                        <input type="text" id="routeTo" placeholder="Destination">
+                    </div>
+                    <div class="routing-controls">
+                        <button id="calculateRoute" class="btn btn-primary">
+                            <i class="fas fa-route"></i> Calculate Route
+                        </button>
+                        <button id="clearRoute" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Clear
+                        </button>
+                    </div>
+                </div>
+                <div id="routeInfo" class="route-info"></div>
+            </div>
+        </div>
+
+        <!-- Map Container -->
+        <div id="map" class="map-container"></div>
+
+        <!-- Floating Action Buttons -->
+        <div class="floating-actions">
+            <button id="publicTransportFAB" class="fab fab-public-transport" title="Public Transport">
+                <i class="fas fa-bus"></i>
+            </button>
+            <button id="routesFAB" class="fab fab-routes" title="Walking & Cycling Routes">
+                <i class="fas fa-walking"></i>
+            </button>
+            <button id="carpoolFAB" class="fab fab-carpool" title="Carpool">
+                <i class="fas fa-users"></i>
+            </button>
+            <button id="evStationsFAB" class="fab fab-ev" title="EV Charging Stations">
+                <i class="fas fa-charging-station"></i>
+            </button>
+            <button id="rewardsFAB" class="fab fab-rewards" title="Eco Rewards">
+                <i class="fas fa-leaf"></i>
+            </button>
+        </div>
+
+        <!-- Bottom Navigation Menu -->
+        <nav class="bottom-nav">
+            <button class="nav-item active" data-feature="routes">
+                <i class="fas fa-route"></i>
+                <span>Routes</span>
+            </button>
+            <button class="nav-item" data-feature="public-transport">
+                <i class="fas fa-bus"></i>
+                <span>Transport</span>
+            </button>
+            <button class="nav-item" data-feature="carpool">
+                <i class="fas fa-users"></i>
+                <span>Carpool</span>
+            </button>
+            <button class="nav-item" data-feature="ev-stations">
+                <i class="fas fa-charging-station"></i>
+                <span>EV Stations</span>
+            </button>
+            <button class="nav-item" data-feature="rewards">
+                <i class="fas fa-award"></i>
+                <span>Rewards</span>
+            </button>
+        </nav>
+
+        <!-- Public Transport Panel -->
+        <div id="publicTransportPanel" class="feature-panel hidden">
+            <div class="panel-header">
+                <h3><i class="fas fa-bus"></i> Public Transport</h3>
+                <button class="close-panel-btn" data-panel="publicTransportPanel">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="panel-content">
+                <!-- Location Search Section -->
+                <div class="transport-search-section">
+                    <div class="location-input-group">
+                        <div class="input-wrapper">
+                            <i class="fas fa-circle start-marker"></i>
+                            <input type="text" id="transportFrom" placeholder="From (e.g., City Mall, Green Park)" class="location-input">
+                            <button id="useCurrentLocationTransport" class="use-location-btn" title="Use current location">
+                                <i class="fas fa-location-arrow"></i>
+                            </button>
+                        </div>
+                        <div class="input-wrapper">
+                            <i class="fas fa-map-marker-alt end-marker"></i>
+                            <input type="text" id="transportTo" placeholder="To (e.g., Airport, Railway Station)" class="location-input">
+                        </div>
+                    </div>
+                    <button id="searchTransport" class="btn btn-eco-primary search-transport-btn">
+                        <i class="fas fa-search"></i> Search Routes
+                    </button>
+                </div>
+
+                <!-- Location Suggestions -->
+                <div id="locationSuggestions" class="location-suggestions hidden">
+                    <h4>Popular Locations</h4>
+                    <div class="suggestions-grid">
+                        <button class="suggestion-item" data-location="Hitech City" data-coords="17.4475,78.3984">
+                            <i class="fas fa-building"></i>
+                            <span>Hitech City</span>
+                        </button>
+                        <button class="suggestion-item" data-location="Rajiv Gandhi International Airport" data-coords="17.2403,78.4294">
+                            <i class="fas fa-plane"></i>
+                            <span>Airport</span>
+                        </button>
+                        <button class="suggestion-item" data-location="Hussain Sagar Lake" data-coords="17.4239,78.4738">
+                            <i class="fas fa-water"></i>
+                            <span>Hussain Sagar</span>
+                        </button>
+                        <button class="suggestion-item" data-location="Secunderabad Railway Station" data-coords="17.4399,78.4983">
+                            <i class="fas fa-train"></i>
+                            <span>Railway Station</span>
+                        </button>
+                        <button class="suggestion-item" data-location="University of Hyderabad" data-coords="17.4569,78.3275">
+                            <i class="fas fa-graduation-cap"></i>
+                            <span>University</span>
+                        </button>
+                        <button class="suggestion-item" data-location="Apollo Hospital" data-coords="17.4326,78.4071">
+                            <i class="fas fa-hospital"></i>
+                            <span>Hospital</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Transport Results -->
+                <div id="transportResults" class="transport-results hidden">
+                    <div class="results-header">
+                        <h4>Available Routes</h4>
+                        <div class="route-summary-info">
+                            <span id="routeCount">0 routes found</span>
+                        </div>
+                    </div>
+                    <div id="transportOptions" class="transport-options">
+                        <!-- Transport options will be populated here -->
+                    </div>
+                </div>
+
+                <!-- Map Preview -->
+                <div id="routePreview" class="route-preview hidden">
+                    <h4>Route Preview</h4>
+                    <div class="preview-map-container">
+                        <div class="preview-info">
+                            <i class="fas fa-map"></i>
+                            <span>Route will be highlighted on the main map</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Routes Panel -->
+        <div id="routesPanel" class="feature-panel hidden">
+            <div class="panel-header">
+                <h3><i class="fas fa-route"></i> Plan Your Journey</h3>
+                <button class="close-panel-btn" data-panel="routesPanel">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="panel-content">
+                <!-- Vehicle Type Selection -->
+                <div class="vehicle-selection">
+                    <h4><i class="fas fa-car"></i> Select Transport Mode</h4>
+                    <div class="vehicle-options">
+                        <button class="vehicle-btn active" data-vehicle="car">
+                            <i class="fas fa-car"></i>
+                            <span>Car</span>
+                        </button>
+                        <button class="vehicle-btn" data-vehicle="bike">
+                            <i class="fas fa-motorcycle"></i>
+                            <span>Bike</span>
+                        </button>
+                        <button class="vehicle-btn" data-vehicle="cycle">
+                            <i class="fas fa-bicycle"></i>
+                            <span>Cycle</span>
+                        </button>
+                        <button class="vehicle-btn" data-vehicle="walking">
+                            <i class="fas fa-walking"></i>
+                            <span>Walking</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Source & Destination Input -->
+                <div class="journey-inputs">
+                    <div class="input-group">
+                        <label for="routeSource">From</label>
+                        <div class="input-wrapper">
+                            <i class="fas fa-circle start-icon"></i>
+                            <input type="text" id="routeSource" placeholder="Enter source location">
+                            <button id="useCurrentLocationRoute" class="use-location-btn" title="Use current location">
+                                <i class="fas fa-location-arrow"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="direction-arrow">
+                        <i class="fas fa-arrow-down"></i>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="routeDestination">To</label>
+                        <div class="input-wrapper">
+                            <i class="fas fa-map-marker-alt end-icon"></i>
+                            <input type="text" id="routeDestination" placeholder="Enter destination">
+                        </div>
+                    </div>
+                    
+                    <button id="calculateJourney" class="btn btn-eco-primary calculate-btn">
+                        <i class="fas fa-route"></i> Calculate Route
+                    </button>
+                </div>
+
+                <!-- Route Results -->
+                <div id="routeResults" class="route-results hidden">
+                    <!-- Results will be populated here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Carpool Panel -->
+        <div id="carpoolPanel" class="feature-panel hidden">
+            <div class="panel-header">
+                <h3><i class="fas fa-users"></i> Carpool</h3>
+                <button class="close-panel-btn" data-panel="carpoolPanel">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="panel-content">
+                <div class="carpool-filters">
+                    <input type="text" id="carpoolDestination" placeholder="Where are you going?">
+                    <select id="carpoolTime">
+                        <option value="now">Now</option>
+                        <option value="30min">In 30 minutes</option>
+                        <option value="1hour">In 1 hour</option>
+                        <option value="later">Later today</option>
+                    </select>
+                    <button id="findCarpool" class="btn btn-eco-primary">
+                        <i class="fas fa-search"></i> Find Rides
+                    </button>
+                </div>
+                <div id="carpoolResults" class="carpool-results"></div>
+            </div>
+        </div>
+
+        <!-- EV Stations Panel -->
+        <div id="evStationsPanel" class="feature-panel hidden">
+            <div class="panel-header">
+                <h3><i class="fas fa-charging-station"></i> EV Charging Stations</h3>
+                <button class="close-panel-btn" data-panel="evStationsPanel">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="panel-content">
+                <div class="ev-filters">
+                    <div class="filter-group">
+                        <label>Connector Type:</label>
+                        <select id="connectorType">
+                            <option value="all">All Types</option>
+                            <option value="type2">Type 2</option>
+                            <option value="ccs">CCS</option>
+                            <option value="chademo">CHAdeMO</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Power Level:</label>
+                        <select id="powerLevel">
+                            <option value="all">All Levels</option>
+                            <option value="fast">Fast Charging</option>
+                            <option value="rapid">Rapid Charging</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="evStationsList" class="ev-stations-list"></div>
+            </div>
+        </div>
+
+        <!-- Rewards Panel -->
+        <div id="rewardsPanel" class="feature-panel hidden">
+            <div class="panel-header">
+                <h3><i class="fas fa-award"></i> Eco Rewards</h3>
+                <button class="close-panel-btn" data-panel="rewardsPanel">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="panel-content">
+                <div class="rewards-summary">
+                    <div class="carbon-total">
+                        <h4>Total Carbon Saved</h4>
+                        <div class="carbon-amount">127.3 kg CO₂</div>
+                        <div class="carbon-equivalent">≈ Growing 2.8 trees for a year</div>
+                        <div class="points-earned">+1,273 points earned</div>
+                    </div>
+                    <div class="eco-points">
+                        <h4>Eco Wallet</h4>
+                        <div class="points-amount">1,547 points</div>
+                        <div class="coins-amount">274 coins</div>
+                        <div class="level-info">Level 3 - Green Explorer</div>
+                    </div>
+                </div>
+                
+                <!-- Points & Levels System -->
+                <div class="points-system">
+                    <h4><i class="fas fa-star"></i> Points & Levels System</h4>
+                    <div class="points-explanation">
+                        <div class="points-rule">
+                            <i class="fas fa-leaf"></i>
+                            <span>Earn <strong>+10 points</strong> for every 1 km of carbon emission reduced</span>
+                        </div>
+                        <div class="points-rule">
+                            <i class="fas fa-coins"></i>
+                            <span>Spend points as <strong>coins</strong> to unlock new levels</span>
+                        </div>
+                    </div>
+                    
+                    <div class="level-progress">
+                        <div class="current-level">
+                            <div class="level-badge">
+                                <span class="level-number">3</span>
+                                <span class="level-title">Green Explorer</span>
+                            </div>
+                            <div class="level-details">
+                                <div class="progress-bar-container">
+                                    <div class="progress-bar level-progress-bar">
+                                        <div class="progress-fill" style="width: 45%"></div>
+                                    </div>
+                                    <span class="progress-text">45% to Level 4</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="level-unlock">
+                        <div class="next-level-info">
+                            <h5>Unlock Level 4 - Eco Champion</h5>
+                            <div class="unlock-cost">
+                                <i class="fas fa-coins"></i>
+                                <span>Cost: <strong>80 coins</strong></span>
+                                <button id="unlockLevelBtn" class="btn btn-eco-primary btn-sm unlock-btn"
+                                        onclick="app.unlockNextLevel()" 
+                                        disabled>
+                                    <i class="fas fa-lock"></i> Unlock Level
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="levels-preview">
+                        <h5>Level Costs (Max Level: 100)</h5>
+                        <div class="levels-grid">
+                            <div class="level-item current">
+                                <span class="level">Level 1</span>
+                                <span class="cost">50 coins</span>
+                            </div>
+                            <div class="level-item current">
+                                <span class="level">Level 2</span>
+                                <span class="cost">60 coins</span>
+                            </div>
+                            <div class="level-item current">
+                                <span class="level">Level 3</span>
+                                <span class="cost">70 coins</span>
+                            </div>
+                            <div class="level-item next">
+                                <span class="level">Level 4</span>
+                                <span class="cost">80 coins</span>
+                            </div>
+                            <div class="level-item milestone">
+                                <span class="level">Level 5 🎁</span>
+                                <span class="cost">90 coins</span>
+                            </div>
+                            <div class="level-item future">
+                                <span class="level">...</span>
+                                <span class="cost">...</span>
+                            </div>
+                            <div class="level-item milestone">
+                                <span class="level">Level 100 🎁</span>
+                                <span class="cost">1,040 coins</span>
+                            </div>
+                        </div>
+                        <div class="milestone-info">
+                            <p><i class="fas fa-gift"></i> Every 5th level (5, 10, 15, ..., 100) unlocks a <strong>Scratch Card</strong>!</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Scratch Cards Section -->
+                <div class="scratch-cards-section">
+                    <h4><i class="fas fa-gift"></i> Scratch Cards</h4>
+                    <div class="scratch-cards-info">
+                        <div class="info-card">
+                            <i class="fas fa-trophy"></i>
+                            <span>Unlock scratch cards every 5th level</span>
+                        </div>
+                        <div class="info-card">
+                            <i class="fas fa-magic"></i>
+                            <span>Reveal bonus points, discounts & coupons</span>
+                        </div>
+                    </div>
+                    
+                    <div class="available-scratch-cards">
+                        <h5>Available Scratch Cards</h5>
+                        <div id="scratchCardsList" class="scratch-cards-grid">
+                            <!-- Scratch cards will be dynamically added here -->
+                        </div>
+                    </div>
+                    
+                    <div class="next-scratch-card">
+                        <div class="next-card-info">
+                            <i class="fas fa-target"></i>
+                            <span>Next scratch card at Level <span id="nextScratchLevel">5</span></span>
+                            <div class="progress-to-scratch">
+                                <div class="progress-bar scratch-progress-bar">
+                                    <div class="progress-fill" id="scratchProgressFill" style="width: 60%"></div>
+                                </div>
+                                <span class="progress-text" id="scratchProgressText">2 more levels to go!</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="badges-section">
+                    <h4>Achievements</h4>
+                    <div class="badges-grid">
+                        <div class="badge earned">
+                            <i class="fas fa-bus"></i>
+                            <span>Transit Hero</span>
+                        </div>
+                        <div class="badge earned">
+                            <i class="fas fa-bicycle"></i>
+                            <span>Bike Warrior</span>
+                        </div>
+                        <div class="badge">
+                            <i class="fas fa-users"></i>
+                            <span>Carpool Champion</span>
+                        </div>
+                        <div class="badge earned">
+                            <i class="fas fa-leaf"></i>
+                            <span>Eco Starter</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="rewards-list">
+                    <h4>Available Rewards</h4>
+                    <div class="reward-item">
+                        <div class="reward-info">
+                            <strong>Free Coffee</strong>
+                            <span>Local sustainable cafe</span>
+                        </div>
+                        <div class="reward-cost">250 points</div>
+                    </div>
+                    <div class="reward-item">
+                        <div class="reward-info">
+                            <strong>Bus Pass Discount</strong>
+                            <span>10% off monthly pass</span>
+                        </div>
+                        <div class="reward-cost">500 points</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Sidebar -->
+        <div id="settingsSidebar" class="settings-sidebar hidden">
+            <div class="sidebar-header">
+                <h3><i class="fas fa-user-circle"></i> Profile & Settings</h3>
+                <button id="closeSidebar" class="close-sidebar-btn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="sidebar-content">
+                <div class="profile-section">
+                    <div class="profile-avatar">
+                        <i class="fas fa-user-circle"></i>
+                    </div>
+                    <div class="profile-info">
+                        <h4 id="profileName">Eco Explorer</h4>
+                        <p id="profileEmail">eco.explorer@email.com</p>
+                    </div>
+                </div>
+                <div class="settings-section">
+                    <h4>Preferences</h4>
+                    <div class="setting-item">
+                        <label for="themeToggle">Dark Mode</label>
+                        <input type="checkbox" id="themeToggle" class="toggle-switch">
+                    </div>
+                    <div class="setting-item">
+                        <label for="notificationsToggle">Notifications</label>
+                        <input type="checkbox" id="notificationsToggle" class="toggle-switch" checked>
+                    </div>
+                    <div class="setting-item">
+                        <label for="locationToggle">Location Services</label>
+                        <input type="checkbox" id="locationToggle" class="toggle-switch" checked>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div id="infoPanel" class="info-panel hidden">
+            <div class="info-header">
+                <h3 id="infoTitle">Location Details</h3>
+                <button id="closeInfo" class="close-btn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="infoContent" class="info-content"></div>
+        </div>
+
+        <!-- Loading Spinner -->
+        <div id="loadingSpinner" class="loading-spinner hidden">
+            <div class="spinner">
+                <i class="fas fa-spinner fa-spin"></i>
+            </div>
+            <div class="loading-text">Loading...</div>
+        </div>
+        
+        <!-- Scratch Card Modal -->
+        <div id="scratchCardModal" class="scratch-card-modal hidden">
+            <div class="modal-overlay"></div>
+            <div class="modal-content">
+                <div class="celebration-header">
+                    <h2>🎉 Yay! You've won a Scratch Card!</h2>
+                    <p>Scratch to reveal your bonus reward!</p>
+                </div>
+                
+                <div class="scratch-card-container">
+                    <div id="scratchCard" class="scratch-card">
+                        <div class="scratch-surface">
+                            <div class="scratch-text">SCRATCH HERE</div>
+                        </div>
+                        <div class="scratch-reward hidden">
+                            <div class="reward-content">
+                                <i class="fas fa-gift reward-icon"></i>
+                                <h3 id="scratchRewardTitle">Bonus Points!</h3>
+                                <p id="scratchRewardDescription">+500 Bonus Points</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="modal-actions">
+                    <button id="claimScratchReward" class="btn btn-eco-primary claim-btn hidden">
+                        <i class="fas fa-check"></i> Claim Reward
+                    </button>
+                    <button id="closeScratchModal" class="btn btn-secondary">
+                        <i class="fas fa-times"></i> Close
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Level Up Celebration Overlay -->
+        <div id="levelUpCelebration" class="level-up-overlay hidden">
+            <div class="celebration-content">
+                <div class="celebration-animation">
+                    <div class="fireworks"></div>
+                    <div class="celebration-text">
+                        <h2>🎆 Level Up! 🎆</h2>
+                        <p id="levelUpMessage">Congratulations! You've reached Level 4!</p>
+                        <div id="scratchCardUnlock" class="scratch-card-unlock hidden">
+                            <div class="unlock-message">
+                                🎁 <strong>Bonus!</strong> You've unlocked a Scratch Card!
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Leaflet Routing Machine -->
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.js"></script>
+    
+    <!-- Custom JavaScript -->
+    <script src="script.js"></script>
+</body>
+</html>
